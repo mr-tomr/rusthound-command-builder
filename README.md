@@ -4,6 +4,8 @@
 
 A single-file, client-side HTML tool for building correct **RustHound-CE** Active Directory collection commands. Pick a transport, authentication method, and collection scope; the page validates inputs and produces a ready-to-run invocation — plus output handling and a plain-English "steps taken" narrative you can download straight into a lab report.
 
+> Collecting through a pivot first? The [Ligolo tunnel command builder](https://mr-tomr.github.io/ligolo-command-builder/) builds the tunnel (and has an inline RustHound step).
+
 No build step, no dependencies, no server. One HTML file with inline CSS/JS that runs entirely in the browser.
 
 > **Heads up:** clicking the `index.html` link from the GitHub file browser will **not** run the page — GitHub shows HTML as source. Use the live link above (GitHub Pages), or download the file and open it locally.
