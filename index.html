@@ -396,8 +396,8 @@
           </div>
 
           <div class="field">
-            <label for="output">Output Dir</label>
-            <input id="output" value="./output" />
+            <label for="outputDir">Output Dir</label>
+            <input id="outputDir" value="./output" />
             <span class="hint">Becomes <code>--output</code>.</span>
           </div>
 
@@ -502,7 +502,7 @@
         crt: $("crt"),
         key: $("key"),
         collection: $("collection"),
-        output: $("output"),
+        outputDir: $("outputDir"),
         expiry: $("expiry"),
         workers: $("workers"),
         smbTimeout: $("smbTimeout"),
@@ -766,7 +766,7 @@ This activity enumerated the authorized ${c.domain} domain to produce BloodHound
           crt: fields.crt.value.trim(),
           key: fields.key.value.trim(),
           collection: fields.collection.value,
-          output: fields.output.value.trim() || "./output",
+          output: fields.outputDir.value.trim() || "./output",
           expiry: fields.expiry.value.trim(),
           workers: fields.workers.value.trim(),
           smbTimeout: fields.smbTimeout.value.trim(),
@@ -908,7 +908,7 @@ This activity enumerated the authorized ${c.domain} domain to produce BloodHound
         fields.crt.value = "";
         fields.key.value = "";
         fields.collection.value = "All";
-        fields.output.value = "./output";
+        fields.outputDir.value = "./output";
         fields.expiry.value = "365";
         fields.workers.value = "20";
         fields.smbTimeout.value = "3000";
@@ -941,7 +941,7 @@ This activity enumerated the authorized ${c.domain} domain to produce BloodHound
         fields.crt.value = "";
         fields.key.value = "";
         fields.collection.value = "All";
-        fields.output.value = "./output";
+        fields.outputDir.value = "./output";
         fields.expiry.value = "365";
         fields.workers.value = "20";
         fields.smbTimeout.value = "3000";
