@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RustHound-CE Command Builder</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a2b;
+      --panel-2: #182236;
+      --text: #eaf0ff;
+      --muted: #9fb0cf;
+      --accent: #6ea8fe;
+      --accent-2: #8bd3ff;
+      --danger: #ff6b6b;
+      --ok: #7ee787;
+      --border: #2a3a59;
+      --code: #08111f;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #0a0f1d 0%, #0d1423 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+
+    h1, h2, h3 { margin-top: 0; }
+
+    .hero { margin-bottom: 24px; }
+    .hero h1 { font-size: clamp(1.8rem, 3vw, 2.8rem); margin-bottom: 8px; }
+    .hero p { color: var(--muted); max-width: 820px; line-height: 1.6; margin: 0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.9fr) minmax(420px, 1.4fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(18, 26, 43, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0,0,0,.2);
+    }
+
+    .panel h2 { font-size: 1.2rem; margin-bottom: 16px; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .field { margin-bottom: 14px; }
+    .field.full { grid-column: 1 / -1; }
+
+    label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.92rem; }
+
+    .hint { display: block; color: var(--muted); font-size: 0.79rem; margin-top: 5px; }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    textarea { min-height: 88px; resize: vertical; }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(110, 168, 254, .12);
+    }
+
+    .invalid {
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 0 3px rgba(255, 107, 107, .10) !important;
+    }
+
+    .error { color: var(--danger); font-size: 0.78rem; margin-top: 5px; min-height: 1em; }
+
+    .section-head {
+      grid-column: 1 / -1;
+      font-size: 1rem;
+      margin: 18px 0 2px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .inline-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+
+    button { border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 800; cursor: pointer; }
+
+    .primary { background: var(--accent); color: #08111f; }
+    .secondary { background: #24324e; color: var(--text); border: 1px solid var(--border); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+
+    .danger-btn { background: #3a2029; color: #ffd6d6; border: 1px solid #66323f; }
+
+    .status { display: none; margin-top: 14px; padding: 10px 12px; border-radius: 10px; font-size: 0.9rem; }
+
+    .status.error-box {
+      display: block;
+      background: rgba(255,107,107,.08);
+      border: 1px solid rgba(255,107,107,.35);
+      color: #ffd1d1;
+    }
+
+    .status.ok-box {
+      display: block;
+      background: rgba(126,231,135,.08);
+      border: 1px solid rgba(126,231,135,.35);
+      color: #d4ffd8;
+    }
+
+    .output-empty { color: var(--muted); line-height: 1.6; padding: 6px 0 2px; }
+
+    .cmd-section {
+      margin-bottom: 18px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #10192a;
+    }
+
+    .cmd-section:last-child { margin-bottom: 0; }
+
+    .cmd-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #17233a;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cmd-title { font-weight: 800; font-size: 0.92rem; }
+
+    .cmd-actions { display: flex; align-items: center; gap: 12px; }
+
+    .cmd-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cmd-check input { width: 16px; height: 16px; accent-color: var(--ok); cursor: pointer; }
+
+    .cmd-section.done { border-color: rgba(126,231,135,.4); }
+    .cmd-section.done .cmd-head { background: rgba(126,231,135,.08); }
+    .cmd-section.done .cmd-check { color: var(--ok); }
+
+    .copy-btn {
+      font-size: 0.78rem;
+      padding: 7px 10px;
+      background: #253654;
+      color: var(--text);
+      border: 1px solid #355078;
+    }
+
+    .progress-wrap {
+      position: sticky;
+      top: 12px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      background: rgba(18,26,43,.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: #0f1626;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transition: width .2s ease;
+    }
+
+    .progress-text { font-size: 0.82rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+
+    pre {
+      margin: 0;
+      padding: 14px;
+      background: var(--code);
+      color: #dbe7ff;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font: 0.88rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .summary {
+      margin-bottom: 18px;
+      padding: 14px;
+      background: #10192a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 18px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .summary-grid strong { color: var(--text); font-weight: 700; }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <h1>RustHound-CE Command Builder</h1>
+      <p>
+        Pick a transport, authentication method, and collection scope; the page validates inputs and builds a ready-to-run
+        <code>rusthound-ce</code> invocation (plus output handling and a plain-English report narrative). Everything runs
+        client-side — suitable for static hosting such as GitHub Pages.
+      </p>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>Collection Configuration</h2>
+
+        <div class="form-grid">
+          <h2 class="section-head">Target &amp; Transport</h2>
+
+          <div class="field full">
+            <label for="domain">AD Domain *</label>
+            <input id="domain" placeholder="CORP.LOCAL" />
+            <span class="hint">Becomes <code>--domain</code>.</span>
+            <div class="error" id="domainError"></div>
+          </div>
+
+          <div class="field">
+            <label for="transport">Transport</label>
+            <select id="transport">
+              <option value="ldap">ldap (389/636)</option>
+              <option value="soap">soap / ADWS (9389)</option>
+            </select>
+            <span class="hint">ADWS (soap) is useful when LDAP is filtered; NTLM-only.</span>
+          </div>
+
+          <div class="field">
+            <label for="channel">LDAP Channel</label>
+            <select id="channel">
+              <option value="389">389 + StartTLS</option>
+              <option value="636">LDAPS 636 (<code>--ldaps</code>)</option>
+            </select>
+            <span class="hint">Ignored for soap — set the port below instead.</span>
+          </div>
+
+          <div class="field">
+            <label for="dcIp">DC IP (<code>--ldapip</code>)</label>
+            <input id="dcIp" placeholder="192.168.1.10" />
+            <span class="hint">Address the DC directly; recommended through a tunnel to bypass DNS.</span>
+            <div class="error" id="dcIpError"></div>
+          </div>
+
+          <div class="field">
+            <label for="dcFqdn">DC FQDN / Host (<code>--ldapfqdn</code>)</label>
+            <input id="dcFqdn" placeholder="DC01.CORP.LOCAL" />
+            <span class="hint">Optional. Use when resolving the DC by name.</span>
+          </div>
+
+          <div class="field">
+            <label for="port">Port (<code>--ldapport</code>)</label>
+            <input id="port" type="number" min="1" max="65535" placeholder="389" />
+            <span class="hint">Optional override (e.g. 9389 for soap, 3636 for custom LDAPS).</span>
+            <div class="error" id="portError"></div>
+          </div>
+
+          <h2 class="section-head">Authentication</h2>
+
+          <div class="field">
+            <label for="authMode">Auth Method</label>
+            <select id="authMode">
+              <option value="password">Password</option>
+              <option value="hashes">Pass-the-Hash</option>
+              <option value="kerberos">Kerberos (ccache)</option>
+              <option value="pfx">Certificate — PFX</option>
+              <option value="pem">Certificate — PEM (crt + key)</option>
+            </select>
+          </div>
+
+          <div class="field auth-user">
+            <label for="user">LDAP Username</label>
+            <input id="user" placeholder="jdoe@corp.local" />
+            <span class="hint">Becomes <code>--ldapusername</code>.</span>
+          </div>
+
+          <div class="field auth-pass">
+            <label for="pass">LDAP Password</label>
+            <input id="pass" placeholder="Password123" />
+            <span class="hint">Becomes <code>--ldappassword</code>.</span>
+          </div>
+
+          <div class="field full auth-hashes">
+            <label for="hash">NT Hash</label>
+            <input id="hash" placeholder="LMHASH:NTHASH or NTHASH" />
+            <span class="hint">Becomes <code>--hashes</code>.</span>
+            <div class="error" id="hashError"></div>
+          </div>
+
+          <div class="field full auth-pfx">
+            <label for="pfx">PFX / PKCS#12 File</label>
+            <input id="pfx" placeholder="/path/to/user.pfx" />
+            <span class="hint">Becomes <code>--pfx</code>.</span>
+          </div>
+
+          <div class="field full auth-pfx">
+            <label for="pfxPass">PFX Password</label>
+            <input id="pfxPass" placeholder="(optional)" />
+            <span class="hint">Becomes <code>--pfx-pass</code>.</span>
+          </div>
+
+          <div class="field auth-pem">
+            <label for="crt">PEM Certificate</label>
+            <input id="crt" placeholder="/path/to/user.crt" />
+            <span class="hint">Becomes <code>--crt</code>.</span>
+            <div class="error" id="crtError"></div>
+          </div>
+
+          <div class="field auth-pem">
+            <label for="key">PEM Private Key</label>
+            <input id="key" placeholder="/path/to/user.key" />
+            <span class="hint">Becomes <code>--key</code>.</span>
+            <div class="error" id="keyError"></div>
+          </div>
+
+          <h2 class="section-head">Collection Scope</h2>
+
+          <div class="field">
+            <label for="collection">Collection Method</label>
+            <select id="collection">
+              <option value="All">All (LDAP + SMB + HTTP — most complete)</option>
+              <option value="LocalGroup">LocalGroup</option>
+              <option value="Session">Session</option>
+              <option value="WebClient">WebClient</option>
+              <option value="GPOLocalGroup">GPOLocalGroup</option>
+              <option value="CARegistry">CARegistry</option>
+              <option value="DCOnly">DCOnly (no member-machine connections)</option>
+              <option value="LdapOnly">LdapOnly (no SMB/Session enrichment)</option>
+            </select>
+            <span class="hint">Becomes <code>--collectionmethod</code>. Use <strong>All</strong> for a full census.</span>
+          </div>
+
+          <div class="field">
+            <label for="output">Output Dir</label>
+            <input id="output" value="./output" />
+            <span class="hint">Becomes <code>--output</code>.</span>
+          </div>
+
+          <div class="field">
+            <label for="expiry">Computer Expiry Days</label>
+            <input id="expiry" type="number" min="1" max="3650" value="365" />
+            <span class="hint">Only probes computers with pwdLastSet within N days. Raise it so stale boxes aren't skipped.</span>
+            <div class="error" id="expiryError"></div>
+          </div>
+
+          <div class="field">
+            <label for="workers">Workers</label>
+            <input id="workers" type="number" min="1" max="200" value="20" />
+            <span class="hint">Becomes <code>--workers</code>.</span>
+            <div class="error" id="workersError"></div>
+          </div>
+
+          <div class="field">
+            <label for="smbTimeout">SMB Timeout (ms)</label>
+            <input id="smbTimeout" type="number" min="1" max="600000" value="3000" />
+            <span class="hint">Becomes <code>--smb-timeout</code>.</span>
+            <div class="error" id="smbTimeoutError"></div>
+          </div>
+
+          <div class="field">
+            <label for="hostTimeout">Host Timeout (ms)</label>
+            <input id="hostTimeout" type="number" min="1" max="600000" value="20000" />
+            <span class="hint">Becomes <code>--host-timeout</code>.</span>
+            <div class="error" id="hostTimeoutError"></div>
+          </div>
+
+          <div class="field full">
+            <label for="ldapFilter">LDAP Filter</label>
+            <input id="ldapFilter" placeholder="(objectClass=*)" />
+            <span class="hint">Optional. Becomes <code>--ldap-filter</code>.</span>
+          </div>
+
+          <h2 class="section-head">Options</h2>
+
+          <div class="field full">
+            <label class="inline-check"><input type="checkbox" id="zip" checked /> Compress output (<code>--zip</code>)</label>
+          </div>
+          <div class="field full">
+            <label class="inline-check"><input type="checkbox" id="cache" /> Cache LDAP results to disk (<code>--cache</code>)</label>
+          </div>
+          <div class="field full">
+            <label class="inline-check"><input type="checkbox" id="opsec" /> Stealth preset (<code>--opsec</code>)</label>
+          </div>
+          <div class="field full">
+            <label class="inline-check"><input type="checkbox" id="fqdnResolver" /> Resolve computer IPs (<code>--fqdn-resolver</code>)</label>
+          </div>
+
+          <div class="field">
+            <label for="binary">Binary / Command</label>
+            <input id="binary" value="rusthound-ce" />
+            <span class="hint">Switch to <code>rusthound-ce.exe</code> on Windows (quotes are dropped there).</span>
+          </div>
+
+          <div class="field">
+            <label for="shell">Shell</label>
+            <select id="shell">
+              <option value="posix">bash / zsh</option>
+              <option value="cmd">cmd.exe (Windows)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="generateBtn">Generate Command</button>
+          <button class="secondary" id="downloadReportBtn" disabled>Download Steps Taken</button>
+          <button class="secondary" id="exampleBtn">Load Example</button>
+          <button class="danger-btn" id="clearBtn">Clear</button>
+        </div>
+
+        <div id="formStatus" class="status"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Generated Steps</h2>
+        <div id="output" class="output-empty">
+          Complete the required fields and select <strong>Generate Command</strong>.
+        </div>
+      </div>
+    </section>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      const fields = {
+        domain: $("domain"),
+        transport: $("transport"),
+        channel: $("channel"),
+        dcIp: $("dcIp"),
+        dcFqdn: $("dcFqdn"),
+        port: $("port"),
+        authMode: $("authMode"),
+        user: $("user"),
+        pass: $("pass"),
+        hash: $("hash"),
+        pfx: $("pfx"),
+        pfxPass: $("pfxPass"),
+        crt: $("crt"),
+        key: $("key"),
+        collection: $("collection"),
+        output: $("output"),
+        expiry: $("expiry"),
+        workers: $("workers"),
+        smbTimeout: $("smbTimeout"),
+        hostTimeout: $("hostTimeout"),
+        ldapFilter: $("ldapFilter"),
+        zip: $("zip"),
+        cache: $("cache"),
+        opsec: $("opsec"),
+        fqdnResolver: $("fqdnResolver"),
+        binary: $("binary"),
+        shell: $("shell")
+      };
+
+      let latestReportText = "";
+
+      const SHOW = {
+        user: ["password", "hashes"],
+        pass: ["password"],
+        hash: ["hashes"],
+        pfx: ["pfx"],
+        pem: ["pem"],
+        crt: ["pem"],
+        key: ["pem"]
+      };
+
+      function updateAuthFields() {
+        const mode = fields.authMode.value;
+        const on = (key) => SHOW[key].includes(mode);
+        document.querySelectorAll(".auth-user").forEach(el => el.style.display = on("user") ? "" : "none");
+        document.querySelectorAll(".auth-pass").forEach(el => el.style.display = on("pass") ? "" : "none");
+        document.querySelectorAll(".auth-hashes").forEach(el => el.style.display = on("hash") ? "" : "none");
+        document.querySelectorAll(".auth-pfx").forEach(el => el.style.display = on("pfx") ? "" : "none");
+        document.querySelectorAll(".auth-pem").forEach(el => el.style.display = on("pem") ? "" : "none");
+      }
+
+      function updateChannelField() {
+        const soap = fields.transport.value === "soap";
+        fields.channel.disabled = soap;
+      }
+
+      fields.authMode.addEventListener("change", updateAuthFields);
+      fields.transport.addEventListener("change", updateChannelField);
+      updateAuthFields();
+      updateChannelField();
+
+      const isCertAuth = () => fields.authMode.value === "pfx" || fields.authMode.value === "pem";
+      const shellIsCmd = () => fields.shell.value === "cmd";
+      const q = (v) => shellIsCmd() ? v : `'${v}'`;
+
+      function buildReportNarrative(c) {
+        const authLabel = {
+          password: "username/password over LDAP",
+          hashes: "NT-hash pass-the-hash (NTLM)",
+          kerberos: "an existing Kerberos ccache",
+          pfx: "a PKCS#12 client certificate (pass-the-certificate)",
+          pem: "a PEM client certificate and key (pass-the-certificate)"
+        }[c.authMode];
+        const channelLabel = c.transport === "soap"
+          ? `ADWS/SOAP${c.port ? ` on port ${c.port}` : ""}`
+          : (c.channel === "636" ? "LDAPS 636" : "LDAP 389 + StartTLS");
+        const target = c.dcIp ? `the domain controller at ${c.dcIp}`
+          : (c.dcFqdn ? `the domain controller ${c.dcFqdn}` : "the domain controller");
+
+        return `RustHound-CE Collection - Steps Taken
+======================================
+
+Engagement Activity
+-------------------
+The tester targeted the ${c.domain} Active Directory domain and authenticated using ${authLabel}. The collector addressed
+${target} over ${channelLabel}, ${c.transport === "soap" ? "proxying directory reads through the DC's local ADWS endpoint" : "binding directly to LDAP"}.
+
+Collection used the ${c.collection} collection method with a ${c.expiry}-day computer expiry window, ${c.workers} workers,
+and ${c.smbTimeout} ms SMB / ${c.hostTimeout} ms per-host timeouts.${c.collection === "All" ? "" : " Because the method is not All, per-machine data such as local admins, sessions, and RDP/SMB reachability may be incomplete."}${c.ldapFilter ? ` A custom LDAP filter of ${c.ldapFilter} narrowed the scope.` : ""}
+
+RustHound-CE produced BloodHound-CE v6 compatible JSON${c.zip ? ", compressed into a zip archive," : ""} written to ${c.output}.
+${c.cache ? "LDAP results were cached to disk to limit memory use. " : ""}${c.opsec ? "A stealth preset (--opsec) reduced concurrency and added connection jitter. " : ""}${c.fqdnResolver ? "Computer IPs were additionally resolved via the fqdn-resolver module. " : ""}
+
+The resulting archive was imported into BloodHound CE to visualise attack paths and delegated rights across the domain.
+
+Configuration Summary
+---------------------
+Domain: ${c.domain}
+Transport: ${c.transport}${c.port ? ` (port ${c.port})` : ""}
+Channel: ${c.channel === "636" ? "LDAPS 636" : "LDAP 389 + StartTLS"}
+DC IP: ${c.dcIp || "(via DNS)"}
+DC FQDN: ${c.dcFqdn || "(none)"}
+Auth Method: ${c.authMode}
+Collection Method: ${c.collection}
+Output: ${c.output}
+Computer Expiry Days: ${c.expiry}
+Workers: ${c.workers}
+SMB Timeout: ${c.smbTimeout} ms
+Host Timeout: ${c.hostTimeout} ms
+Zip: ${c.zip ? "Yes" : "No"}
+Cache: ${c.cache ? "Yes" : "No"}
+OPSEC preset: ${c.opsec ? "Yes" : "No"}
+FQDN resolver: ${c.fqdnResolver ? "Yes" : "No"}
+
+Reporting Note
+--------------
+This activity enumerated the authorized ${c.domain} domain to produce BloodHound-CE compatible data for attack-path analysis.
+`;
+      }
+
+      function downloadReport() {
+        if (!latestReportText) return;
+        const blob = new Blob([latestReportText], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const stamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `rusthound-steps-taken-${stamp}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function isIPv4(value) {
+        const parts = value.trim().split(".");
+        if (parts.length !== 4) return false;
+        return parts.every(part => {
+          if (!/^\d+$/.test(part)) return false;
+          const n = Number(part);
+          return n >= 0 && n <= 255 && String(n) === String(Number(part));
+        });
+      }
+
+      function setError(id, message) {
+        const el = $(id);
+        const input = $(id.replace("Error", ""));
+        el.textContent = message || "";
+        if (input) input.classList.toggle("invalid", Boolean(message));
+      }
+
+      function clearErrors() {
+        ["domainError", "dcIpError", "portError", "hashError", "crtError", "keyError",
+         "expiryError", "workersError", "smbTimeoutError", "hostTimeoutError"]
+          .forEach(id => setError(id, ""));
+      }
+
+      function validate() {
+        clearErrors();
+        let ok = true;
+
+        if (!fields.domain.value.trim()) {
+          setError("domainError", "Domain is required.");
+          ok = false;
+        }
+
+        if (fields.dcIp.value.trim() && !isIPv4(fields.dcIp.value)) {
+          setError("dcIpError", "Enter a valid IPv4 address.");
+          ok = false;
+        }
+
+        if (fields.port.value.trim() && (!Number.isInteger(Number(fields.port.value)) || Number(fields.port.value) < 1 || Number(fields.port.value) > 65535)) {
+          setError("portError", "Port must be between 1 and 65535.");
+          ok = false;
+        }
+
+        const mode = fields.authMode.value;
+        if (mode === "hashes") {
+          const h = fields.hash.value.trim();
+          if (!h || !/^([0-9a-fA-F]{32}:)?[0-9a-fA-F]{32}$/.test(h)) {
+            setError("hashError", "Provide an NT hash (NTHASH or LMHASH:NTHASH).");
+            ok = false;
+          }
+        }
+        if (mode === "pfx" && !fields.pfx.value.trim()) {
+          setError("crtError", "A PFX file is required for certificate auth.");
+          ok = false;
+        }
+        if (mode === "pem") {
+          if (!fields.crt.value.trim()) { setError("crtError", "PEM certificate is required."); ok = false; }
+          if (!fields.key.value.trim()) { setError("keyError", "PEM private key is required."); ok = false; }
+        }
+
+        const numChecks = [
+          ["expiry", "expiryError", 1, 3650],
+          ["workers", "workersError", 1, 200],
+          ["smbTimeout", "smbTimeoutError", 1, 600000],
+          ["hostTimeout", "hostTimeoutError", 1, 600000]
+        ];
+        for (const [id, errId, min, max] of numChecks) {
+          const n = Number(fields[id].value);
+          if (!Number.isInteger(n) || n < min || n > max) {
+            setError(errId, `Enter a number between ${min} and ${max}.`);
+            ok = false;
+          }
+        }
+
+        return ok;
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function cmdSection(title, body, key) {
+        return `
+          <section class="cmd-section">
+            <div class="cmd-head">
+              <div class="cmd-title">${escapeHtml(title)}</div>
+              <div class="cmd-actions">
+                <label class="cmd-check">
+                  <input type="checkbox" class="step-check" data-step="${key}" />
+                  <span>Done</span>
+                </label>
+                <button class="copy-btn" data-copy="${key}">Copy</button>
+              </div>
+            </div>
+            <pre id="${key}">${escapeHtml(body)}</pre>
+          </section>
+        `;
+      }
+
+      function updateProgress() {
+        const checks = document.querySelectorAll(".step-check");
+        const total = checks.length;
+        const done = document.querySelectorAll(".step-check:checked").length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        const fill = $("progressFill");
+        const text = $("progressText");
+        if (fill) fill.style.width = pct + "%";
+        if (text) text.textContent = `${done} / ${total} steps completed (${pct}%)`;
+      }
+
+      function generate() {
+        const status = $("formStatus");
+
+        if (!validate()) {
+          status.className = "status error-box";
+          status.textContent = "Please correct the highlighted fields before generating.";
+          latestReportText = "";
+          $("downloadReportBtn").disabled = true;
+          $("output").innerHTML = '<div class="output-empty">Configuration contains validation errors.</div>';
+          return;
+        }
+
+        status.className = "status ok-box";
+        status.textContent = "Configuration is valid. Command generated below.";
+
+        const c = {
+          domain: fields.domain.value.trim(),
+          transport: fields.transport.value,
+          channel: fields.channel.value,
+          dcIp: fields.dcIp.value.trim(),
+          dcFqdn: fields.dcFqdn.value.trim(),
+          port: fields.port.value.trim(),
+          authMode: fields.authMode.value,
+          user: fields.user.value.trim(),
+          pass: fields.pass.value.trim(),
+          hash: fields.hash.value.trim(),
+          pfx: fields.pfx.value.trim(),
+          pfxPass: fields.pfxPass.value.trim(),
+          crt: fields.crt.value.trim(),
+          key: fields.key.value.trim(),
+          collection: fields.collection.value,
+          output: fields.output.value.trim() || "./output",
+          expiry: fields.expiry.value.trim(),
+          workers: fields.workers.value.trim(),
+          smbTimeout: fields.smbTimeout.value.trim(),
+          hostTimeout: fields.hostTimeout.value.trim(),
+          ldapFilter: fields.ldapFilter.value.trim(),
+          zip: fields.zip.checked,
+          cache: fields.cache.checked,
+          opsec: fields.opsec.checked,
+          fqdnResolver: fields.fqdnResolver.checked
+        };
+
+        latestReportText = buildReportNarrative(c);
+        $("downloadReportBtn").disabled = false;
+
+        const binary = fields.binary.value.trim() || (shellIsCmd() ? "rusthound-ce.exe" : "rusthound-ce");
+        const parts = [binary, `--domain ${c.domain}`];
+        if (c.user && !isCertAuth()) parts.push(`--ldapusername ${q(c.user)}`);
+        if (c.authMode === "password" && c.pass) parts.push(`--ldappassword ${q(c.pass)}`);
+        if (c.authMode === "hashes" && c.hash) parts.push(`--hashes ${q(c.hash)}`);
+        if (c.authMode === "kerberos") parts.push("--kerberos");
+        if (c.authMode === "pfx") {
+          parts.push(`--pfx ${q(c.pfx)}`);
+          if (c.pfxPass) parts.push(`--pfx-pass ${q(c.pfxPass)}`);
+        }
+        if (c.authMode === "pem") {
+          parts.push(`--crt ${q(c.crt)}`);
+          parts.push(`--key ${q(c.key)}`);
+        }
+        if (c.transport === "soap") {
+          parts.push("--transport soap");
+          if (c.port) parts.push(`--ldapport ${c.port}`);
+        } else {
+          if (c.channel === "636") parts.push("--ldaps");
+          if (c.port) parts.push(`--ldapport ${c.port}`);
+        }
+        if (c.dcIp) parts.push(`--ldapip ${c.dcIp}`);
+        if (c.dcFqdn) parts.push(`--ldapfqdn ${q(c.dcFqdn)}`);
+        parts.push(`--collectionmethod ${c.collection}`);
+        if (c.ldapFilter) parts.push(`--ldap-filter ${q(c.ldapFilter)}`);
+        parts.push(`--computer-expiry-days ${c.expiry}`);
+        parts.push(`--workers ${c.workers}`);
+        parts.push(`--smb-timeout ${c.smbTimeout}`);
+        parts.push(`--host-timeout ${c.hostTimeout}`);
+        if (c.cache) parts.push("--cache");
+        if (c.opsec) parts.push("--opsec");
+        if (c.fqdnResolver) parts.push("--fqdn-resolver");
+        parts.push(`--output ${q(c.output)}`);
+        if (c.zip) parts.push("--zip");
+
+        const hostHeader = `${shellIsCmd() ? "REM" : "#"} Run on operator`;
+        const command = `${hostHeader}\n` + parts.join(" \\\n  ");
+
+        let envSection = "";
+        if (c.authMode === "kerberos") {
+          envSection = cmdSection("0. Operator — Kerberos ccache", `export KRB5CCNAME=/tmp/${c.user || "<user>"}.ccache`, "cmdEnv");
+        }
+
+        let certWarning = "";
+        if (isCertAuth()) {
+          certWarning = cmdSection(
+            "Note — certificate auth",
+            c.transport === "soap"
+              ? "Certificate auth is NTLM/LDAP-only in this release; use --transport ldap for certificate mode."
+              : "Certificate auth uses StartTLS on 389 by default; add LDAPS (636) if StartTLS is refused. SMB-based sessions/GPO are skipped in certificate mode.",
+            "cmdCertNote"
+          );
+        }
+
+        const summaryHtml = `
+          <div class="summary">
+            <div class="summary-grid">
+              <div><strong>Domain:</strong> ${escapeHtml(c.domain)}</div>
+              <div><strong>Transport:</strong> ${escapeHtml(c.transport)}${c.port ? ` :${escapeHtml(c.port)}` : ""}</div>
+              <div><strong>Auth:</strong> ${escapeHtml(c.authMode)}</div>
+              <div><strong>Collection:</strong> ${escapeHtml(c.collection)}</div>
+              <div><strong>DC:</strong> ${escapeHtml(c.dcIp || c.dcFqdn || "(DNS)")}</div>
+              <div><strong>Output:</strong> ${escapeHtml(c.output)}</div>
+            </div>
+          </div>
+        `;
+
+        const progressHtml = `
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+            <div class="progress-text" id="progressText">0 / 3 steps completed (0%)</div>
+          </div>
+        `;
+
+        $("output").innerHTML =
+          summaryHtml +
+          progressHtml +
+          (envSection || "") +
+          (certWarning || "") +
+          cmdSection("1. Operator — Run RustHound-CE", command, "cmdRun") +
+          cmdSection("2. Operator — Import into BloodHound CE", `# Drag ${c.output}${c.zip ? ".zip" : "/"} into BloodHound CE's upload panel`, "cmdImport") +
+          cmdSection("3. Operator — Cleanup", shellIsCmd() ? `rmdir /s /q ${c.output}` : `rm -rf ${c.output}`, "cmdCleanup");
+
+        document.querySelectorAll("[data-copy]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-copy");
+            const text = $(id).innerText;
+            try {
+              await navigator.clipboard.writeText(text);
+              const original = btn.textContent;
+              btn.textContent = "Copied";
+              setTimeout(() => btn.textContent = original, 1200);
+            } catch (e) {
+              btn.textContent = "Copy failed";
+            }
+          });
+        });
+
+        document.querySelectorAll(".step-check").forEach(cb => {
+          cb.addEventListener("change", () => {
+            const section = cb.closest(".cmd-section");
+            if (section) section.classList.toggle("done", cb.checked);
+            updateProgress();
+          });
+        });
+        updateProgress();
+      }
+
+      $("generateBtn").addEventListener("click", generate);
+      $("downloadReportBtn").addEventListener("click", downloadReport);
+
+      $("exampleBtn").addEventListener("click", () => {
+        fields.domain.value = "CORP.LOCAL";
+        fields.transport.value = "ldap";
+        fields.channel.value = "389";
+        fields.dcIp.value = "192.168.1.10";
+        fields.dcFqdn.value = "";
+        fields.port.value = "";
+        fields.authMode.value = "password";
+        fields.user.value = "jdoe@corp.local";
+        fields.pass.value = "Password123";
+        fields.hash.value = "";
+        fields.pfx.value = "";
+        fields.pfxPass.value = "";
+        fields.crt.value = "";
+        fields.key.value = "";
+        fields.collection.value = "All";
+        fields.output.value = "./output";
+        fields.expiry.value = "365";
+        fields.workers.value = "20";
+        fields.smbTimeout.value = "3000";
+        fields.hostTimeout.value = "20000";
+        fields.ldapFilter.value = "";
+        fields.zip.checked = true;
+        fields.cache.checked = false;
+        fields.opsec.checked = false;
+        fields.fqdnResolver.checked = false;
+        fields.binary.value = "rusthound-ce";
+        fields.shell.value = "posix";
+        updateAuthFields();
+        updateChannelField();
+        generate();
+      });
+
+      $("clearBtn").addEventListener("click", () => {
+        fields.domain.value = "";
+        fields.transport.value = "ldap";
+        fields.channel.value = "389";
+        fields.dcIp.value = "";
+        fields.dcFqdn.value = "";
+        fields.port.value = "";
+        fields.authMode.value = "password";
+        fields.user.value = "";
+        fields.pass.value = "";
+        fields.hash.value = "";
+        fields.pfx.value = "";
+        fields.pfxPass.value = "";
+        fields.crt.value = "";
+        fields.key.value = "";
+        fields.collection.value = "All";
+        fields.output.value = "./output";
+        fields.expiry.value = "365";
+        fields.workers.value = "20";
+        fields.smbTimeout.value = "3000";
+        fields.hostTimeout.value = "20000";
+        fields.ldapFilter.value = "";
+        fields.zip.checked = true;
+        fields.cache.checked = false;
+        fields.opsec.checked = false;
+        fields.fqdnResolver.checked = false;
+        fields.binary.value = "rusthound-ce";
+        fields.shell.value = "posix";
+        updateAuthFields();
+        updateChannelField();
+        clearErrors();
+        latestReportText = "";
+        $("downloadReportBtn").disabled = true;
+        $("formStatus").className = "status";
+        $("formStatus").textContent = "";
+        $("output").innerHTML = '<div class="output-empty">Complete the required fields and select <strong>Generate Command</strong>.</div>';
+      });
+    </script>
+  </main>
+</body>
+</html>
